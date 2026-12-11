@@ -1,0 +1,48 @@
+
+# CMake build directories
+/build/
+/out/
+/cmake-build-*/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+
+# Compiled C/C++ artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+*.pdb
+
+# Nim build artifacts
+nimcache/
+/cli/nimcache/
+/cli/bin/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Runtime data
+/sessions/
+/recordings/
+/logs/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local environment configuration
+.env
+.env.local
+
