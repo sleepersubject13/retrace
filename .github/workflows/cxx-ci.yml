@@ -1,0 +1,78 @@
+name: C++ CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux - ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        preset:
+          - debug
+          - release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Display toolchain versions
+        run: |
+          g++ --version
+          cmake --version
+          ninja --version
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  windows:
+    name: Windows - ${{ matrix.configuration }}
+    runs-on: windows-2022
+
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration:
+          - Debug
+          - Release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure
+        run: >
+          cmake -S . -B build/windows
+          -G "Visual Studio 17 2022"
+          -A x64
+
+      - name: Build
+        run: >
+          cmake --build build/windows
+          --config ${{ matrix.configuration }}
+
+      - name: Test
+        run: >
+          ctest --test-dir build/windows
+          -C ${{ matrix.configuration }}
+          --output-on-failure

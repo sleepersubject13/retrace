@@ -50,3 +50,45 @@ export, portability, and command-line tooling.
 Both subsystems will communicate through a documented, versioned
 session format.
 
+
+## Building from Source
+
+### C++ Core
+
+```bash
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
+Run the application:
+
+```bash
+./build/debug/apps/retrace/retrace
+```
+
+### Nim CLI
+
+```bash
+cd cli
+mkdir -p bin
+nimble build
+nimble test
+```
+
+Run the CLI:
+
+```bash
+./bin/retrace-cli --help
+```
+
+## Contributing
+
+Contributions are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines,
+coding conventions, and the branching strategy.
+
+## License
+
+RETRACE is distributed under the [MIT License](LICENSE).
+
