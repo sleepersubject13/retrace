@@ -1,0 +1,14 @@
+
+Checks: >
+    -*,
+    bugprone-use-after-move,
+    bugprone-dangling-handle,
+    performance-unnecessary-copy-initialization,
+    modernize-use-nullptr,
+    modernize-use-override
+
+WarningsAsErrors: ''
+
+HeaderFilterRegex: '.*core/include/retrace/.*'
+
+FormatStyle: file

@@ -1,0 +1,49 @@
+name: Nim CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Nim CLI
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Nim
+        uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: '2.4.2'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Display toolchain versions
+        run: |
+          nim --version
+          nimble --version
+
+      - name: Build
+        working-directory: cli
+        run: |
+          mkdir -p bin
+          nimble build -y
+
+      - name: Test
+        working-directory: cli
+        run: nimble test -y
+
+      - name: Verify executable
+        working-directory: cli
+        run: ./bin/retrace-cli --version
