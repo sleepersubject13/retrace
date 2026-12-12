@@ -7,6 +7,8 @@ configure_file(
 
 add_library(retrace_core STATIC
     src/version.cxx
+    src/camera/frame.cxx
+    src/camera/video_file_source.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)
@@ -21,6 +23,9 @@ target_include_directories(retrace_core
 target_compile_features(retrace_core PUBLIC cxx_std_20)
 
 target_link_libraries(retrace_core
+   PUBLIC
+        opencv_core
+        opencv_videoio
     PRIVATE
         retrace::warnings
 )

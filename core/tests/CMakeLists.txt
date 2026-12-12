@@ -1,3 +1,4 @@
+# Version memory test
 add_executable(retrace_version_test
     version_test.cxx
 )
@@ -16,4 +17,59 @@ target_compile_definitions(retrace_version_test
 add_test(
     NAME retrace.version
     COMMAND retrace_version_test
+)
+
+# Image memory tests
+
+add_executable(retrace_image_memory_test
+    image_memory_test.cxx
+)
+
+target_link_libraries(retrace_image_memory_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.image_memory
+    COMMAND retrace_image_memory_test
+)
+
+# Camera frame tests
+add_executable(retrace_camera_frame_test
+    frame_test.cxx
+)
+
+target_link_libraries(retrace_camera_frame_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame
+    COMMAND retrace_camera_frame_test
+)
+
+# Video file source test
+add_executable(retrace_video_file_source_test
+    video_file_source_test.cxx
+)
+
+target_link_libraries(retrace_video_file_source_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.video_file_source
+    COMMAND retrace_video_file_source_test
+)
+
+set_tests_properties(
+    retrace.video_file_source
+    PROPERTIES
+        TIMEOUT 30
 )

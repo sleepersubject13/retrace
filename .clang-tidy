@@ -1,14 +1,12 @@
-
 Checks: >
     -*,
     bugprone-use-after-move,
     bugprone-dangling-handle,
     performance-unnecessary-copy-initialization,
     modernize-use-nullptr,
-    modernize-use-override
-
+    modernize-use-override,
+    cppcoreguidelines-pro-type-member-init,
+    cppcoreguidelines-special-member-functions
 WarningsAsErrors: ''
-
 HeaderFilterRegex: '.*core/include/retrace/.*'
-
 FormatStyle: file
