@@ -73,3 +73,47 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+# Bounded Frame queue test
+add_executable(retrace_bounded_frame_queue_test
+    bounded_frame_queue_test.cxx
+)
+
+target_link_libraries(retrace_bounded_frame_queue_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.bounded_frame_queue
+    COMMAND retrace_bounded_frame_queue_test
+)
+
+set_tests_properties(
+    retrace.bounded_frame_queue
+    PROPERTIES
+        TIMEOUT 30
+)
+
+# Frame producer tests
+add_executable(retrace_frame_producer_test
+    frame_producer_test.cxx
+)
+
+target_link_libraries(retrace_frame_producer_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_producer
+    COMMAND retrace_frame_producer_test
+)
+
+set_tests_properties(
+    retrace.frame_producer
+    PROPERTIES
+        TIMEOUT 30
+)

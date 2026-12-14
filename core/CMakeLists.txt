@@ -9,6 +9,8 @@ add_library(retrace_core STATIC
     src/version.cxx
     src/camera/frame.cxx
     src/camera/video_file_source.cxx
+    src/concurrency/bounded_frame_queue.cxx
+    src/concurrency/frame_producer.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)
@@ -26,6 +28,7 @@ target_link_libraries(retrace_core
    PUBLIC
         opencv_core
         opencv_videoio
+        Threads::Threads
     PRIVATE
         retrace::warnings
 )
