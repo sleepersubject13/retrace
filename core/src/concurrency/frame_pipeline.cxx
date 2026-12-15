@@ -1,0 +1,36 @@
+
+#include "retrace/concurrency/frame_pipeline.hxx"
+
+#include <utility>
+
+namespace retrace {
+
+frame_pipeline::frame_pipeline(std::unique_ptr<IFrameSource> source, std::size_t capacity)
+    : queue_{capacity}, producer_{std::move(source), queue_} {
+}
+
+std::optional<Frame> frame_pipeline::nextFrame() {
+    auto frame{queue_.pop()};
+
+    if (!frame) {
+        producer_.wait();
+    }
+
+    return frame;
+}
+
+void frame_pipeline::stop() {
+    producer_.requestStop();
+
+    producer_.wait();
+}
+
+std::size_t frame_pipeline::queuedFrames() const {
+    return queue_.size();
+}
+
+std::size_t frame_pipeline::capacity() const noexcept {
+    return queue_.capacity();
+}
+
+} // namespace retrace

@@ -117,3 +117,25 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+# Frame pipeline tests
+add_executable(retrace_frame_pipeline_test
+    frame_pipeline_test.cxx
+)
+
+target_link_libraries(retrace_frame_pipeline_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_pipeline
+    COMMAND retrace_frame_pipeline_test
+)
+
+set_tests_properties(
+    retrace.frame_pipeline
+    PROPERTIES
+        TIMEOUT 30
+)

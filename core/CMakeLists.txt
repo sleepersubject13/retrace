@@ -11,6 +11,7 @@ add_library(retrace_core STATIC
     src/camera/video_file_source.cxx
     src/concurrency/bounded_frame_queue.cxx
     src/concurrency/frame_producer.cxx
+    src/concurrency/frame_pipeline.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)
