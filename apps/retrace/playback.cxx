@@ -4,12 +4,17 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
+#include <memory>
+#include <utility>
 
 #include <opencv2/highgui.hpp>
 
 #include "retrace/camera/video_file_source.hxx"
+#include "retrace/concurrency/frame_pipeline.hxx"
 
 namespace retrace::app {
 
@@ -22,6 +27,27 @@ constexpr char WindowName[]{"RETRACE - Video Playback"};
 constexpr double DefaultFrameRate{30.0};
 
 constexpr int EventPollInterval{30};
+
+constexpr std::size_t FrameQueueCapacity{4};
+
+class window_cleanup final {
+  public:
+    window_cleanup() = default;
+
+    ~window_cleanup() noexcept {
+        try {
+            cv::destroyAllWindows();
+        } catch (...) {
+            // Prevent exceptions from escaping the destructor.
+        }
+    }
+
+    window_cleanup(const window_cleanup&) = delete;
+    window_cleanup& operator=(const window_cleanup&) = delete;
+
+    window_cleanup(window_cleanup&&) = delete;
+    window_cleanup& operator=(window_cleanup&&) = delete;
+};
 
 double resolveFrameRate(double fps) {
     if (!std::isfinite(fps) || fps < 1.0 || fps > 240.0) {
@@ -71,9 +97,10 @@ bool waitForNextFrame(Clock::time_point deadline) {
 } // namespace
 
 int playVideo(const std::string& path) {
-    VideoFileFrameSource source(path);
+    auto source{std::make_unique<VideoFileFrameSource>(path)};
 
-    const double reportedFps{source.frames_per_second()};
+    const double reportedFps{source->frames_per_second()};
+
     const double fps{resolveFrameRate(reportedFps)};
 
     const auto frameDuration{
@@ -82,21 +109,26 @@ int playVideo(const std::string& path) {
     std::cout << "Opening: " << path << '\n';
     std::cout << "Reported frame rate: " << reportedFps << '\n';
     std::cout << "Playback frame rate: " << fps << '\n';
+    std::cout << "Frame queue capacity: " << FrameQueueCapacity << '\n';
 
     std::cout << "\nControls:\n";
     std::cout << "Space: Pause / Resume\n";
     std::cout << "Q or Escape: Quit\n\n";
 
+    const window_cleanup cleanup{};
+
     cv::namedWindow(WindowName, cv::WINDOW_NORMAL);
+
+    frame_pipeline pipeline{std::move(source), FrameQueueCapacity};
 
     std::uint64_t displayedFrames{};
 
     bool stoppedByUser{};
 
     while (true) {
-        const auto frameStart = Clock::now();
+        const auto frameStart{Clock::now()};
 
-        auto frame = source.read();
+        auto frame{pipeline.nextFrame()};
 
         if (!frame) {
             break;
@@ -120,7 +152,7 @@ int playVideo(const std::string& path) {
         }
     }
 
-    cv::destroyAllWindows();
+    pipeline.stop();
 
     std::cout << '\n' << (stoppedByUser ? "Playback stopped.\n" : "Video acquisition ended.\n");
 
@@ -128,6 +160,7 @@ int playVideo(const std::string& path) {
 
     if (displayedFrames == 0) {
         std::cerr << "No frames could be acquired.\n";
+
         return EXIT_FAILURE;
     }
 
