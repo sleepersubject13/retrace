@@ -9,6 +9,7 @@
 #include "retrace/camera/iframe_source.hxx"
 #include "retrace/concurrency/bounded_frame_queue.hxx"
 #include "retrace/concurrency/frame_producer.hxx"
+#include "retrace/concurrency/frame_queue_statistics.hxx"
 
 namespace retrace {
 
@@ -33,6 +34,8 @@ class frame_pipeline final {
     [[nodiscard]] std::size_t queuedFrames() const;
 
     [[nodiscard]] std::size_t capacity() const noexcept;
+
+    [[nodiscard]] frame_queue_statistics statistics() const;
 
   private:
     bounded_frame_queue queue_;

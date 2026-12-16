@@ -161,3 +161,25 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+# Frame queue performance statistics tests
+add_executable(retrace_frame_queue_statistics_test
+    frame_queue_statistics_test.cxx
+)
+
+target_link_libraries(retrace_frame_queue_statistics_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_queue_statistics
+    COMMAND retrace_frame_queue_statistics_test
+)
+
+set_tests_properties(
+    retrace.frame_queue_statistics
+    PROPERTIES
+        TIMEOUT 30
+)

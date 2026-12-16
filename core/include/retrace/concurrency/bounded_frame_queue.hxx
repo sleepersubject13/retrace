@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "retrace/camera/frame.hxx"
+#include "retrace/concurrency/frame_queue_statistics.hxx"
 
 namespace retrace {
 
@@ -19,7 +20,7 @@ struct frame_pop_result {
     std::optional<Frame> frame;
 };
 
-class bounded_frame_queue {
+class bounded_frame_queue final {
   public:
     explicit bounded_frame_queue(std::size_t capacity);
 
@@ -45,7 +46,11 @@ class bounded_frame_queue {
 
     [[nodiscard]] bool is_closed() const;
 
+    [[nodiscard]] frame_queue_statistics statistics() const;
+
   private:
+    [[nodiscard]] Frame removeFront();
+
     const std::size_t m_capacity;
 
     std::deque<Frame> m_queue;
@@ -56,6 +61,8 @@ class bounded_frame_queue {
     std::condition_variable m_not_full;
 
     bool m_closed{};
+
+    frame_queue_statistics m_statistics{};
 };
 
 } // namespace retrace

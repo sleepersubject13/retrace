@@ -43,4 +43,8 @@ std::size_t frame_pipeline::capacity() const noexcept {
     return queue_.capacity();
 }
 
+frame_queue_statistics frame_pipeline::statistics() const {
+    return queue_.statistics();
+}
+
 } // namespace retrace
