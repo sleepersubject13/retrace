@@ -1,5 +1,7 @@
+
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <deque>
@@ -9,10 +11,17 @@
 #include "retrace/camera/frame.hxx"
 
 namespace retrace {
-class bounded_frame_queue {
 
+enum class frame_pop_status { frame, timeout, closed };
+
+struct frame_pop_result {
+    frame_pop_status status;
+    std::optional<Frame> frame;
+};
+
+class bounded_frame_queue {
   public:
-    bounded_frame_queue(std::size_t capacity);
+    explicit bounded_frame_queue(std::size_t capacity);
 
     bounded_frame_queue(const bounded_frame_queue&) = delete;
     bounded_frame_queue& operator=(const bounded_frame_queue&) = delete;
@@ -25,6 +34,8 @@ class bounded_frame_queue {
     [[nodiscard]] bool push(Frame&& frame);
 
     [[nodiscard]] std::optional<Frame> pop();
+
+    [[nodiscard]] frame_pop_result popFor(std::chrono::milliseconds timeout);
 
     void close();
 
@@ -46,4 +57,5 @@ class bounded_frame_queue {
 
     bool m_closed{};
 };
+
 } // namespace retrace

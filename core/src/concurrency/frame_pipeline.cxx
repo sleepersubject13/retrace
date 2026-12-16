@@ -19,6 +19,16 @@ std::optional<Frame> frame_pipeline::nextFrame() {
     return frame;
 }
 
+frame_pop_result frame_pipeline::nextFrameFor(std::chrono::milliseconds timeout) {
+    auto result{queue_.popFor(timeout)};
+
+    if (result.status == frame_pop_status::closed) {
+        producer_.wait();
+    }
+
+    return result;
+}
+
 void frame_pipeline::stop() {
     producer_.requestStop();
 

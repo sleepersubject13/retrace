@@ -139,3 +139,25 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+# Timed frame retrieval tests
+add_executable(retrace_timed_frame_retrieval_test
+    timed_frame_retrieval_test.cxx
+)
+
+target_link_libraries(retrace_timed_frame_retrieval_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.timed_frame_retrieval
+    COMMAND retrace_timed_frame_retrieval_test
+)
+
+set_tests_properties(
+    retrace.timed_frame_retrieval
+    PROPERTIES
+        TIMEOUT 30
+)

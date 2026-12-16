@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -24,6 +25,8 @@ class frame_pipeline final {
     frame_pipeline& operator=(frame_pipeline&&) = delete;
 
     [[nodiscard]] std::optional<Frame> nextFrame();
+
+    [[nodiscard]] frame_pop_result nextFrameFor(std::chrono::milliseconds timeout);
 
     void stop();
 
