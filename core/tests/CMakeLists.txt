@@ -73,3 +73,135 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+# Bounded Frame queue test
+add_executable(retrace_bounded_frame_queue_test
+    bounded_frame_queue_test.cxx
+)
+
+target_link_libraries(retrace_bounded_frame_queue_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.bounded_frame_queue
+    COMMAND retrace_bounded_frame_queue_test
+)
+
+set_tests_properties(
+    retrace.bounded_frame_queue
+    PROPERTIES
+        TIMEOUT 30
+)
+
+# Frame producer tests
+add_executable(retrace_frame_producer_test
+    frame_producer_test.cxx
+)
+
+target_link_libraries(retrace_frame_producer_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_producer
+    COMMAND retrace_frame_producer_test
+)
+
+set_tests_properties(
+    retrace.frame_producer
+    PROPERTIES
+        TIMEOUT 30
+)
+
+# Frame pipeline tests
+add_executable(retrace_frame_pipeline_test
+    frame_pipeline_test.cxx
+)
+
+target_link_libraries(retrace_frame_pipeline_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_pipeline
+    COMMAND retrace_frame_pipeline_test
+)
+
+set_tests_properties(
+    retrace.frame_pipeline
+    PROPERTIES
+        TIMEOUT 30
+)
+
+# Timed frame retrieval tests
+add_executable(retrace_timed_frame_retrieval_test
+    timed_frame_retrieval_test.cxx
+)
+
+target_link_libraries(retrace_timed_frame_retrieval_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.timed_frame_retrieval
+    COMMAND retrace_timed_frame_retrieval_test
+)
+
+set_tests_properties(
+    retrace.timed_frame_retrieval
+    PROPERTIES
+        TIMEOUT 30
+)
+
+# Frame queue performance statistics tests
+add_executable(retrace_frame_queue_statistics_test
+    frame_queue_statistics_test.cxx
+)
+
+target_link_libraries(retrace_frame_queue_statistics_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_queue_statistics
+    COMMAND retrace_frame_queue_statistics_test
+)
+
+set_tests_properties(
+    retrace.frame_queue_statistics
+    PROPERTIES
+        TIMEOUT 30
+)
+
+# Frame queue overflow policy tests
+add_executable(retrace_frame_queue_policy_test
+    frame_queue_policy_test.cxx
+)
+
+target_link_libraries(retrace_frame_queue_policy_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_queue_policy
+    COMMAND retrace_frame_queue_policy_test
+)
+
+set_tests_properties(
+    retrace.frame_queue_policy
+    PROPERTIES
+        TIMEOUT 30
+)
