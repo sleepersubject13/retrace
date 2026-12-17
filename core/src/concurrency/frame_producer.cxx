@@ -48,9 +48,18 @@ void frame_producer::run(std::stop_token token) {
                 break;
             }
 
-            if (!m_queue.push(std::move(*frame))) {
+            const auto status{m_queue.pushFrame(std::move(*frame))};
+
+            if (status == frame_push_status::closed) {
                 break;
             }
+
+            // Accepted frames belong to the queue.
+            //
+            // Dropped incoming frames remain owned by
+            // this iteration and are destroyed normally.
+            //
+            // Acquisition continues in either case.
         }
     } catch (...) {
         m_failure = std::current_exception();

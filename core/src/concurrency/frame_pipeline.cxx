@@ -5,8 +5,9 @@
 
 namespace retrace {
 
-frame_pipeline::frame_pipeline(std::unique_ptr<IFrameSource> source, std::size_t capacity)
-    : queue_{capacity}, producer_{std::move(source), queue_} {
+frame_pipeline::frame_pipeline(std::unique_ptr<IFrameSource> source, std::size_t capacity,
+                               frame_queue_policy policy)
+    : queue_{capacity, policy}, producer_{std::move(source), queue_} {
 }
 
 std::optional<Frame> frame_pipeline::nextFrame() {
@@ -41,6 +42,10 @@ std::size_t frame_pipeline::queuedFrames() const {
 
 std::size_t frame_pipeline::capacity() const noexcept {
     return queue_.capacity();
+}
+
+frame_queue_policy frame_pipeline::policy() const noexcept {
+    return queue_.policy();
 }
 
 frame_queue_statistics frame_pipeline::statistics() const {

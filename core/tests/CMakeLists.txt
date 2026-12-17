@@ -183,3 +183,25 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+# Frame queue overflow policy tests
+add_executable(retrace_frame_queue_policy_test
+    frame_queue_policy_test.cxx
+)
+
+target_link_libraries(retrace_frame_queue_policy_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.frame_queue_policy
+    COMMAND retrace_frame_queue_policy_test
+)
+
+set_tests_properties(
+    retrace.frame_queue_policy
+    PROPERTIES
+        TIMEOUT 30
+)

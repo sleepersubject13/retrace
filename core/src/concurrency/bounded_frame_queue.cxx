@@ -7,18 +7,41 @@
 
 namespace retrace {
 
-bounded_frame_queue::bounded_frame_queue(std::size_t capacity) : m_capacity{capacity} {
+bounded_frame_queue::bounded_frame_queue(std::size_t capacity, frame_queue_policy policy)
+    : m_capacity{capacity}, m_policy{policy} {
     if (m_capacity == 0) {
         throw std::invalid_argument{"Frame queue capacity must be greater than 0"};
     }
 
+    switch (m_policy) {
+    case frame_queue_policy::block:
+    case frame_queue_policy::drop_oldest:
+    case frame_queue_policy::drop_newest:
+        break;
+
+    default:
+        throw std::invalid_argument{"Invalid frame queue policy"};
+    }
+
     m_statistics.capacity = m_capacity;
+
+    m_statistics.policy = m_policy;
 }
 
 bool bounded_frame_queue::push(Frame&& frame) {
+    return pushFrame(std::move(frame)) == frame_push_status::accepted;
+}
+
+frame_push_status bounded_frame_queue::pushFrame(Frame&& frame) {
     std::unique_lock<std::mutex> lock{m_mutex};
 
-    if (!m_closed && m_queue.size() >= m_capacity) {
+    if (m_closed) {
+        ++m_statistics.rejected_pushes;
+
+        return frame_push_status::closed;
+    }
+
+    if (m_policy == frame_queue_policy::block && m_queue.size() >= m_capacity) {
         const auto waitStarted{Frame::Clock::now()};
 
         ++m_statistics.producer_wait_count;
@@ -31,18 +54,38 @@ bool bounded_frame_queue::push(Frame&& frame) {
     if (m_closed) {
         ++m_statistics.rejected_pushes;
 
-        return false;
+        return frame_push_status::closed;
+    }
+
+    const bool queueFull{m_queue.size() >= m_capacity};
+
+    if (queueFull && m_policy == frame_queue_policy::drop_newest) {
+        ++m_statistics.incoming_frames_dropped;
+
+        return frame_push_status::dropped;
     }
 
     const auto frameBytes{frame.size_bytes()};
 
+    const bool evictOldest{queueFull && m_policy == frame_queue_policy::drop_oldest};
+
+    // Insert first so allocation failure cannot cause
+    // an existing buffered frame to be discarded.
     m_queue.push_back(std::move(frame));
 
     ++m_statistics.frames_enqueued;
 
-    m_statistics.current_size = m_queue.size();
-
     m_statistics.queued_bytes += frameBytes;
+
+    if (evictOldest) {
+        m_statistics.queued_bytes -= m_queue.front().size_bytes();
+
+        m_queue.pop_front();
+
+        ++m_statistics.frames_dropped;
+    }
+
+    m_statistics.current_size = m_queue.size();
 
     m_statistics.high_water_mark =
         std::max(m_statistics.high_water_mark, m_statistics.current_size);
@@ -54,7 +97,7 @@ bool bounded_frame_queue::push(Frame&& frame) {
 
     m_not_empty.notify_one();
 
-    return true;
+    return frame_push_status::accepted;
 }
 
 Frame bounded_frame_queue::removeFront() {
@@ -134,6 +177,7 @@ void bounded_frame_queue::close() {
     }
 
     m_not_empty.notify_all();
+
     m_not_full.notify_all();
 }
 
@@ -145,6 +189,10 @@ std::size_t bounded_frame_queue::size() const {
 
 std::size_t bounded_frame_queue::capacity() const noexcept {
     return m_capacity;
+}
+
+frame_queue_policy bounded_frame_queue::policy() const noexcept {
+    return m_policy;
 }
 
 bool bounded_frame_queue::is_closed() const {

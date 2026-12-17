@@ -5,14 +5,23 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "retrace/concurrency/frame_queue_policy.hxx"
+
 namespace retrace {
 
 struct frame_queue_statistics {
     using Duration = std::chrono::duration<double>;
 
+    frame_queue_policy policy{frame_queue_policy::block};
+
     std::uint64_t frames_enqueued{};
     std::uint64_t frames_dequeued{};
+
+    // Previously enqueued frames that were evicted.
     std::uint64_t frames_dropped{};
+
+    // Incoming frames discarded before insertion.
+    std::uint64_t incoming_frames_dropped{};
 
     std::uint64_t rejected_pushes{};
     std::uint64_t retrieval_timeouts{};
@@ -30,6 +39,30 @@ struct frame_queue_statistics {
 
     Duration total_frame_latency{};
     Duration maximum_frame_latency{};
+
+    [[nodiscard]] std::uint64_t total_dropped_frames() const noexcept {
+        return frames_dropped + incoming_frames_dropped;
+    }
+
+    [[nodiscard]] std::uint64_t total_push_attempts() const noexcept {
+        return frames_enqueued + incoming_frames_dropped + rejected_pushes;
+    }
+
+    [[nodiscard]] bool accounting_balanced() const noexcept {
+        return frames_enqueued ==
+               frames_dequeued + frames_dropped + static_cast<std::uint64_t>(current_size);
+    }
+
+    [[nodiscard]] double drop_percentage() const noexcept {
+        const auto offeredFrames{frames_enqueued + incoming_frames_dropped};
+
+        if (offeredFrames == 0) {
+            return 0.0;
+        }
+
+        return static_cast<double>(total_dropped_frames()) / static_cast<double>(offeredFrames) *
+               100.0;
+    }
 
     [[nodiscard]] Duration average_frame_latency() const noexcept {
         if (frames_dequeued == 0) {
