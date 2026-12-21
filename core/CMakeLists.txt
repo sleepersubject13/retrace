@@ -15,6 +15,7 @@ add_library(retrace_core STATIC
     src/calibration/chessboard_pattern.cxx
     src/calibration/camera_calibrator.cxx
     src/calibration/image_undistorter.cxx
+    src/calibration/calibration_storage.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)

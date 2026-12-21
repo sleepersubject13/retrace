@@ -301,3 +301,26 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+
+# Camera calibration persistence tests
+add_executable(retrace_calibration_storage_test
+    calibration_storage_test.cxx
+)
+
+target_link_libraries(retrace_calibration_storage_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.calibration_storage
+    COMMAND retrace_calibration_storage_test
+)
+
+set_tests_properties(
+    retrace.calibration_storage
+    PROPERTIES
+        TIMEOUT 30
+)
