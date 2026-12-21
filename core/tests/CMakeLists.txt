@@ -205,3 +205,75 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+
+# Camera calibration tests
+add_executable(retrace_camera_calibration_test
+    camera_calibration_test.cxx
+)
+
+target_link_libraries(retrace_camera_calibration_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.camera_calibration
+    COMMAND retrace_camera_calibration_test
+)
+
+set_tests_properties(
+    retrace.camera_calibration
+    PROPERTIES
+        TIMEOUT 30
+)
+
+
+# Chessboard pattern detection tests
+add_executable(retrace_chessboard_pattern_test
+    chessboard_pattern_test.cxx
+)
+
+target_link_libraries(retrace_chessboard_pattern_test
+    PRIVATE
+        retrace::core
+        opencv_imgproc
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.chessboard_pattern
+    COMMAND retrace_chessboard_pattern_test
+)
+
+set_tests_properties(
+    retrace.chessboard_pattern
+    PROPERTIES
+        TIMEOUT 30
+)
+
+
+# Camera calibrator tests
+add_executable(retrace_camera_calibrator_test
+    camera_calibrator_test.cxx
+)
+
+target_link_libraries(retrace_camera_calibrator_test
+    PRIVATE
+        retrace::core
+        opencv_imgproc
+        opencv_calib3d
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.camera_calibrator
+    COMMAND retrace_camera_calibrator_test
+)
+
+set_tests_properties(
+    retrace.camera_calibrator
+    PROPERTIES
+        TIMEOUT 60
+)

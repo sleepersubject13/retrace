@@ -1,4 +1,3 @@
-
 configure_file(
     src/version_config.hxx.in
     generated/version_config.hxx
@@ -12,6 +11,9 @@ add_library(retrace_core STATIC
     src/concurrency/bounded_frame_queue.cxx
     src/concurrency/frame_producer.cxx
     src/concurrency/frame_pipeline.cxx
+    src/calibration/camera_calibration.cxx
+    src/calibration/chessboard_pattern.cxx
+    src/calibration/camera_calibrator.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)
@@ -26,11 +28,13 @@ target_include_directories(retrace_core
 target_compile_features(retrace_core PUBLIC cxx_std_20)
 
 target_link_libraries(retrace_core
-   PUBLIC
+    PUBLIC
         opencv_core
         opencv_videoio
         Threads::Threads
     PRIVATE
+        opencv_imgproc
+        opencv_calib3d
         retrace::warnings
 )
 
