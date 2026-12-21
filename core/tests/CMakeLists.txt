@@ -277,3 +277,27 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 60
 )
+
+
+# Image undistortion tests
+add_executable(retrace_image_undistorter_test
+    image_undistorter_test.cxx
+)
+
+target_link_libraries(retrace_image_undistorter_test
+    PRIVATE
+        retrace::core
+        opencv_calib3d
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.image_undistorter
+    COMMAND retrace_image_undistorter_test
+)
+
+set_tests_properties(
+    retrace.image_undistorter
+    PROPERTIES
+        TIMEOUT 30
+)
