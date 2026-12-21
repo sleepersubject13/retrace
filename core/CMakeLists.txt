@@ -17,6 +17,7 @@ add_library(retrace_core STATIC
     src/calibration/image_undistorter.cxx
     src/calibration/calibration_storage.cxx
     src/registration/workspace_registration.cxx
+    src/registration/feature_registrar.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)
@@ -38,6 +39,7 @@ target_link_libraries(retrace_core
     PRIVATE
         opencv_imgproc
         opencv_calib3d
+        opencv_features2d
         retrace::warnings
 )
 

@@ -347,3 +347,27 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+
+# Automatic feature registration tests
+add_executable(retrace_feature_registrar_test
+    feature_registrar_test.cxx
+)
+
+target_link_libraries(retrace_feature_registrar_test
+    PRIVATE
+        retrace::core
+        opencv_imgproc
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.feature_registrar
+    COMMAND retrace_feature_registrar_test
+)
+
+set_tests_properties(
+    retrace.feature_registrar
+    PROPERTIES
+        TIMEOUT 60
+)

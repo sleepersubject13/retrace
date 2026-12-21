@@ -25,6 +25,7 @@ find_package(OpenCV 4 REQUIRED COMPONENTS
     highgui
     imgproc
     calib3d
+    features2d
 )
 
 add_subdirectory(core)
