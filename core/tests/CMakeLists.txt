@@ -324,3 +324,26 @@ set_tests_properties(
     PROPERTIES
         TIMEOUT 30
 )
+
+
+# Workspace registration tests
+add_executable(retrace_workspace_registration_test
+    workspace_registration_test.cxx
+)
+
+target_link_libraries(retrace_workspace_registration_test
+    PRIVATE
+        retrace::core
+        retrace::warnings
+)
+
+add_test(
+    NAME retrace.workspace_registration
+    COMMAND retrace_workspace_registration_test
+)
+
+set_tests_properties(
+    retrace.workspace_registration
+    PROPERTIES
+        TIMEOUT 30
+)

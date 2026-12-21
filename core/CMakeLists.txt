@@ -16,6 +16,7 @@ add_library(retrace_core STATIC
     src/calibration/camera_calibrator.cxx
     src/calibration/image_undistorter.cxx
     src/calibration/calibration_storage.cxx
+    src/registration/workspace_registration.cxx
 )
 
 add_library(retrace::core ALIAS retrace_core)
