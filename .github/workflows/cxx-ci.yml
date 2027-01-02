@@ -68,7 +68,7 @@ jobs:
       - name: Install OpenCV
         shell: pwsh
         run: |
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install "opencv4[core,ffmpeg,fs,highgui,jpeg,win32ui]:x64-windows" --classic
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install "opencv4[core,calib3d,ffmpeg,fs,highgui,jpeg,win32ui]:x64-windows" --classic
 
       - name: Configure
         shell: pwsh
