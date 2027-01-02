@@ -29,13 +29,15 @@ The idea is inspired by software version control: what if we could revisit the p
 
 ## Current Progress
 
-RETRACE is still in early development. It can now open video files, acquire individual frames and display them in a simple playback window.
+RETRACE currently works with recorded video. It can acquire and display frames, correct lens distortion using an existing camera calibration profile, and align incoming frames against a reference image of a physical workspace.
 
-The C++ core handles image ownership, frame sequence numbers and acquisition timestamps. Video acquisition sits behind a common interface so that other sources, such as webcams, can be introduced later without rewriting the processing engine.
+The C++ engine separates video acquisition from processing through a bounded, thread-safe queue. It supports blocking, dropping the oldest buffered frame, and dropping incoming frames under load. Queue occupancy, memory use, frame latency and sequence integrity are measured, with a separate benchmark executable for comparing the three policies.
 
-The initial Nim companion CLI is also in place, with basic command handling and its own tests.
+The computer vision engine supports chessboard-based intrinsic camera calibration, reusable undistortion maps, versioned calibration profiles, and automatic workspace registration using ORB feature matching and RANSAC homography estimation. An experimental playback mode displays the original and registered frames side by side, handles tracking loss and recovery, and allows the reference to be replaced during playback.
 
-The next step is to separate frame acquisition from processing and build a bounded, thread-safe frame queue. Actual physical change detection and reassembly assistance are still ahead of us.
+The Nim companion CLI builds independently and currently provides basic command handling. Actual physical change detection, persistent state history and reassembly guidance are still ahead of us.
+
+Registration is most suitable for approximately planar, textured scenes with modest viewpoint changes. Large viewpoint changes, parallax, occlusion and lighting changes may cause tracking failure or inaccurate alignment. Real-world evaluation is ongoing.
 
 ## Technology Stack
 
@@ -43,8 +45,8 @@ The next step is to separate frame acquisition from processing and build a bound
 
 | Technology | Purpose |
 | --- | --- |
-| [C++20](https://en.cppreference.com/w/cpp/20) | Core engine, resource management and frame acquisition |
-| [OpenCV](https://opencv.org/) | Image representation, video decoding and basic playback |
+| [C++20](https://en.cppreference.com/w/cpp/20) | Core engine, resource management, concurrency and computer vision |
+| [OpenCV](https://opencv.org/) | Video decoding, camera calibration, feature matching and image registration |
 | [CMake](https://cmake.org/) | C++ build configuration |
 | [Ninja](https://ninja-build.org/) | C++ builds |
 | [CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html) | Automated C++ tests |
@@ -61,32 +63,47 @@ The next step is to separate frame acquisition from processing and build a bound
 
 RETRACE is split into two independently buildable subsystems.
 
-The C++ subsystem handles frame acquisition and image ownership today. It will eventually handle concurrent processing, image alignment, physical change detection, state tracking and the desktop interface.
+The C++ subsystem handles frame ownership, concurrent acquisition, camera calibration, image registration and playback. Future work will add physical change detection, state tracking and a desktop interface.
 
-The Nim subsystem will focus on inspecting, validating, exporting and exchanging recorded sessions. The two subsystems will communicate through a documented, versioned session format that has yet to be implemented.
+The Nim subsystem will focus on inspecting, validating, exporting and exchanging recorded sessions. The two subsystems will eventually communicate through a documented, versioned session format.
 
-### Current Frame Acquisition Pipeline
+### Frame acquisition and registration pipeline
 
 ```mermaid
 flowchart TD
     A[Video file] --> B[VideoFileFrameSource]
-    B --> C[Move-only Frame]
-    C --> D[Playback application]
-    D --> E[OpenCV HighGUI window]
+    B --> C[Frame producer thread]
+    C --> D[Bounded frame queue]
+    D --> E[Consumer thread]
+    E --> F[Optional lens correction]
+    F --> G[ORB feature matching]
+    H[Reference descriptors] --> G
+    G --> I[RANSAC homography]
+    I --> J{Registration succeeds?}
+    J -->|Yes| K[Aligned image and validity mask]
+    J -->|No| L[Tracking loss]
+    K --> M[Playback window]
+    L --> M
 ```
+
+With registration disabled, the consumer displays the original video frames directly.
 
 The core library does not directly depend on HighGUI. Graphical playback belongs to the application layer, allowing the core to remain usable without a graphical interface.
 
-Frames currently clone their input images to give each newly constructed frame independent pixel storage. Frames are move-only to discourage accidental copying. OpenCV matrix aliases can still share mutable pixels, so callers must respect the read-only access convention.
+Frames clone their input images to give each newly constructed frame independent pixel storage. Frames are move-only to discourage accidental copying. OpenCV matrix aliases can still share mutable pixels, so callers must respect the read-only access convention.
+
+Registration runs on the consumer thread in the current implementation. This keeps the first integration simple and makes it possible to measure the processing cost before introducing further concurrency.
 
 ## Project Structure
 
 ```text
 retrace/
 ├── .github/workflows/       # Continuous integration
-├── apps/retrace/            # C++ application and playback
+├── apps/
+│   ├── retrace/            # C++ application and playback
+│   └── benchmark/          # Concurrent pipeline benchmark
 ├── core/
-│   ├── include/retrace/     # Public C++ headers
+│   ├── include/retrace/     # Camera, concurrency, calibration and registration APIs
 │   ├── src/                # Core implementation
 │   └── tests/              # C++ automated tests
 ├── cli/
@@ -109,7 +126,7 @@ C++ implementation files use `.cxx`, headers use `.hxx`, and generated header te
 - A C++20-compatible compiler (GCC, Clang or MSVC).
 - CMake 3.25 or newer.
 - Ninja for the supplied presets.
-- OpenCV 4.x with the core, videoio and highgui modules.
+- OpenCV 4.x with the core, videoio, highgui, imgproc, calib3d and features2d modules.
 - Nim and Nimble for the companion CLI (independent of the C++ build).
 
 For development, clang-format and clang-tidy are recommended. Valgrind is useful for memory diagnostics on Linux.
@@ -154,7 +171,7 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-Native Windows builds use MSVC and OpenCV through vcpkg in the updated CI workflow. Cross-platform validation of the frame acquisition changes is pending.
+Native Windows CI uses MSVC and OpenCV through vcpkg. See the [C++ CI workflow](.github/workflows/cxx-ci.yml) for the current Windows dependency configuration. Check the Actions results for the validation status of a particular commit.
 
 ### Playing a Video
 
@@ -164,15 +181,35 @@ After building, run:
 ./build/debug/apps/retrace/retrace path/to/video.mp4
 ```
 
-The playback window supports the following controls:
+To enable experimental workspace registration:
+
+```bash
+./build/debug/apps/retrace/retrace path/to/video.mp4 --register
+```
+
+RETRACE selects the first image with sufficient features as its reference. Subsequent frames are aligned to that reference when enough mutually matching features and geometrically consistent correspondences are available.
+
+If you already have a RETRACE calibration profile for the same camera and recording resolution, you can load it:
+
+```bash
+./build/debug/apps/retrace/retrace path/to/video.mp4 --calibration path/to/profile.yml
+```
+
+The calibration option also enables registration. Profile creation is currently available through the C++ calibration API, not a dedicated CLI command.
 
 | Key | Action |
 | --- | --- |
 | Space | Pause or resume playback |
-| Q | Quit playback |
-| Escape | Quit playback |
+| Q / Escape | Quit playback |
+| 1 | Original view |
+| 2 | Registered view |
+| 3 | Side-by-side comparison |
+| R | Capture the current frame as a new reference |
+| M | Toggle the validity mask |
 
-The terminal also displays basic video information, including the frame rate, resolution, channel count and pixel data size.
+The last five controls apply when registration is enabled. The validity mask identifies pixels supported by the source and reference images. Failed registration produces a tracking-loss display rather than showing an outdated aligned frame.
+
+On exit, the player reports playback throughput, frame accounting, queue occupancy, backpressure and frame retrieval latency. Registration mode also reports successful and failed registrations, inlier agreement, reprojection error, image overlap and registration processing time.
 
 A working graphical environment and a compatible video decoding backend are required. On WSL2, graphical playback requires WSLg or another suitable display setup.
 
@@ -226,9 +263,23 @@ Display the CLI version:
 
 ## Testing and Code Quality
 
-The C++ tests cover image memory and regions of interest, frame ownership and metadata, move semantics, invalid input and video file acquisition. The expanded suite also includes checks for the application's command-line arguments.
+The automated C++ tests cover image memory and ownership, frame acquisition, concurrent queue behavior, producer cancellation, queue policies and accounting, camera calibration, undistortion, calibration profile persistence, geometric registration, ORB registration and application-level playback registration logic.
 
-Video acquisition tests generate a small fixture locally rather than relying on downloaded footage or a physical camera. The Nim CLI has separate tests for command handling and invalid arguments.
+The video acquisition and computer vision tests generate fixtures locally rather than relying on downloaded footage or a physical camera. The Nim CLI has separate tests for command handling and invalid arguments. CI builds and tests C++ in Debug and Release and validates the Nim CLI independently.
+
+### Concurrent pipeline benchmark
+
+Build the Release configuration, then run:
+
+```bash
+./build/release/apps/benchmark/retrace_benchmark
+```
+
+The benchmark exercises nine synthetic workloads: throughput, balanced and overloaded scenarios for each of the three queue policies. It reports consumed frames, dropped frames, sequence integrity, latency and memory usage, and exits unsuccessfully if its accounting checks fail.
+
+The benchmark measures the acquisition pipeline, not the full computer vision engine. Real-world registration performance is evaluated separately through registration-aware playback.
+
+### Formatting and static analysis
 
 To check C++ formatting from the repository root:
 
@@ -245,24 +296,26 @@ find core apps -type f -name '*.cxx' -print0 | \
     xargs -0 -r clang-tidy -p build/debug
 ```
 
+ThreadSanitizer and Valgrind have also been used to validate the concurrent pipeline during development.
+
 ## Roadmap
 
 - [x] C++ and Nim project foundation
 - [x] CMake build configuration and automated testing
 - [x] OpenCV integration
-- [x] Image memory and ownership experiments
-- [x] Move-only frame abstraction
-- [x] Common frame source interface
-- [x] Video file acquisition
-- [x] Basic video playback implementation
-- [ ] Complete cross-platform validation of frame acquisition and playback
-- [ ] Bounded, thread-safe frame queue
-- [ ] Concurrent frame acquisition and processing
-- [ ] Live camera acquisition
-- [ ] Workspace calibration and image alignment
-- [ ] Physical change detection
-- [ ] Physical state history and local persistence
-- [ ] Portable session format
+- [x] Move-only frame abstraction and common frame source interface
+- [x] Video file acquisition and playback
+- [x] Bounded, thread-safe frame queue and concurrent acquisition
+- [x] Queue overflow policies, performance instrumentation and benchmark
+- [x] Chessboard-based camera calibration and lens distortion correction
+- [x] Versioned calibration profiles
+- [x] Homography estimation and automatic ORB registration
+- [x] Experimental registration-aware video playback
+- [ ] Real-world registration validation and cross-platform verification
+- [ ] Physical change detection in aligned images
+- [ ] Temporal confirmation of meaningful changes
+- [ ] Live camera acquisition and user-facing calibration workflow
+- [ ] Persistent physical state history and portable session format
 - [ ] Nim session inspection and integrity validation
 - [ ] Visual reassembly assistance
 - [ ] Qt 6 desktop application
