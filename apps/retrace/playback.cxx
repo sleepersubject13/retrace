@@ -1,5 +1,5 @@
-
 #include "playback.hxx"
+#include "registration_session.hxx"
 
 #include <algorithm>
 #include <chrono>
@@ -15,6 +15,7 @@
 
 #include <opencv2/highgui.hpp>
 
+#include "retrace/calibration/calibration_storage.hxx"
 #include "retrace/camera/video_file_source.hxx"
 #include "retrace/concurrency/frame_pipeline.hxx"
 
@@ -199,7 +200,8 @@ double toMilliseconds(Seconds duration) {
     return Milliseconds{duration}.count();
 }
 
-bool processEvents(int delay, playback_statistics& statistics) {
+bool processEvents(int delay, playback_statistics& statistics,
+                   registration_session* session) {
     const int key{cv::waitKey(delay)};
 
     if (key == 27 || key == 'q' || key == 'Q') {
@@ -216,10 +218,44 @@ bool processEvents(int delay, playback_statistics& statistics) {
         std::cout << (statistics.isPaused() ? "Paused\n" : "Resumed\n");
     }
 
+    if (session && session->has_frame()) {
+        bool redraw{true};
+
+        switch (key) {
+            case '1':
+                session->set_view(registration_view::original);
+                break;
+            case '2':
+                session->set_view(registration_view::registered);
+                break;
+            case '3':
+                session->set_view(registration_view::comparison);
+                break;
+            case 'r':
+            case 'R':
+                std::cout << (session->capture_reference()
+                                  ? "Reference captured\n"
+                                  : "Reference rejected: insufficient usable features\n");
+                break;
+            case 'm':
+            case 'M':
+                session->toggle_mask();
+                break;
+            default:
+                redraw = false;
+                break;
+        }
+
+        if (redraw) {
+            cv::imshow(WindowName, session->render());
+        }
+    }
+
     return true;
 }
 
-bool waitForNextFrame(Clock::time_point deadline, playback_statistics& statistics) {
+bool waitForNextFrame(Clock::time_point deadline, playback_statistics& statistics,
+                      registration_session* session) {
     using namespace std::chrono;
 
     do {
@@ -231,7 +267,7 @@ bool waitForNextFrame(Clock::time_point deadline, playback_statistics& statistic
 
         const bool previouslyPaused{statistics.isPaused()};
 
-        if (!processEvents(delay, statistics)) {
+        if (!processEvents(delay, statistics, session)) {
             return false;
         }
 
@@ -351,7 +387,21 @@ void printPerformanceReport(const playback_statistics& playback,
 
 } // namespace
 
-int playVideo(const std::string& path) {
+int playVideo(const std::string& path, const playback_options& options) {
+    std::optional<registration_session> registration;
+
+    if (options.registration_enabled || options.calibration_path) {
+        std::optional<camera_calibration> calibration;
+
+        if (options.calibration_path) {
+            calibration.emplace(load_camera_calibration(*options.calibration_path));
+        }
+
+        registration.emplace(std::move(calibration));
+    }
+
+    auto* session = registration ? &*registration : nullptr;
+
     auto source{std::make_unique<VideoFileFrameSource>(path)};
 
     const double reportedFps{source->frames_per_second()};
@@ -373,7 +423,17 @@ int playVideo(const std::string& path) {
 
     std::cout << "\nControls:\n";
     std::cout << "Space: Pause / Resume\n";
-    std::cout << "Q or Escape: Quit\n\n";
+    std::cout << "Q or Escape: Quit\n";
+
+    if (session) {
+        std::cout << "1: Original view\n"
+                  << "2: Registered view\n"
+                  << "3: Side-by-side comparison\n"
+                  << "R: Capture current frame as reference\n"
+                  << "M: Toggle validity mask\n";
+    }
+
+    std::cout << '\n';
 
     const window_cleanup cleanup{};
 
@@ -387,7 +447,7 @@ int playVideo(const std::string& path) {
 
     while (true) {
         if (playback.isPaused()) {
-            if (!processEvents(EventPollInterval, playback)) {
+            if (!processEvents(EventPollInterval, playback, session)) {
                 stoppedByUser = true;
 
                 break;
@@ -401,7 +461,7 @@ int playVideo(const std::string& path) {
         auto result{pipeline.nextFrameFor(FrameRetrievalTimeout)};
 
         if (result.status == frame_pop_status::timeout) {
-            if (!processEvents(1, playback)) {
+            if (!processEvents(1, playback, session)) {
                 stoppedByUser = true;
 
                 break;
@@ -424,11 +484,16 @@ int playVideo(const std::string& path) {
             std::cout << "Bytes per frame: " << frame.size_bytes() << '\n';
         }
 
-        cv::imshow(WindowName, frame.image());
+        if (session) {
+            session->process(frame.image());
+            cv::imshow(WindowName, session->render());
+        } else {
+            cv::imshow(WindowName, frame.image());
+        }
 
         playback.recordFrame(frame.sequence_number());
 
-        if (!waitForNextFrame(frameStart + frameDuration, playback)) {
+        if (!waitForNextFrame(frameStart + frameDuration, playback, session)) {
             stoppedByUser = true;
 
             break;
@@ -446,6 +511,10 @@ int playVideo(const std::string& path) {
     const auto queueStatistics{pipeline.statistics()};
 
     printPerformanceReport(playback, queueStatistics, fps, shutdownDuration, stoppedByUser);
+
+    if (session) {
+        session->print_report(std::cout);
+    }
 
     if (playback.displayedFrames() == 0 && !stoppedByUser) {
         std::cerr << "No frames could be acquired.\n";
